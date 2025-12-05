@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.atguigu.mappers.EmployeeMapper">
+    <!--用来映射Employee的属性名到数据库的列名,若没有映射，则返回结果会为空值-->
+    <resultMap id="EmployeeResultMap" type="com.atguigu.pojo.Employee">
+        <id property="empId" column="emp_id"/>
+        <result property="empName" column="emp_name"/>
+        <result property="empSalary" column="emp_salary"/>
+    </resultMap>
+    <select id="query" resultMap="EmployeeResultMap">
+        SELECT * FROM t_emp
+        <!-- where标签会自动去掉“标签体内前面多余的and/or” -->
+        <where>
+            <!-- 使用if标签，让我们可以有选择的加入SQL语句的片段。这个SQL语句片段是否要加入整个SQL语句，就看if标签判断的结果是否为true -->
+            <!-- 在if标签的test属性中，可以访问实体类的属性，不可以访问数据库表的字段 -->
+            <if test="name != null">
+                <!-- 在if标签内部，需要访问接口的参数时还是正常写#{} -->
+                emp_name = #{name}
+            </if>
+            <if test="salary !=null and salary &gt;100">
+                and emp_salary > #{salary}
+            </if>
+            <!--
+            第一种情况：所有条件都满足 WHERE emp_name=? or emp_salary>?
+            第二种情况：部分条件满足 WHERE emp_salary>?
+            第三种情况：所有条件都不满足 没有where子句
+            -->
+        </where>
+    </select>
+
+    <!--set标签-->
+    <!-- void updateEmployeeDynamic(Employee employee) -->
+    <update id="updateEmployeeDynamic">
+        update t_emp
+        <!-- set emp_name=#{empName},emp_salary=#{empSalary} -->
+        <!-- 使用set标签动态管理set子句，并且动态去掉两端多余的逗号 -->
+        <set>
+            <if test="empName != null">
+                emp_name=#{empName},
+            </if>
+            <if test="empSalary &lt; 3000">
+                emp_salary=#{empSalary},
+            </if>
+        </set>
+        where emp_id=#{empId}
+        <!--
+             第一种情况：所有条件都满足 SET emp_name=?, emp_salary=?
+             第二种情况：部分条件满足 SET emp_salary=?
+             第三种情况：所有条件都不满足 update t_emp where emp_id=?
+                没有set子句的update语句会导致SQL语法错误
+         -->
+    </update>
+
+    <!--choose标签-->
+    <!-- List<Employee> selectEmployeeByConditionByChoose(Employee employee) -->
+    <select id="selectEmployeeByConditionByChoose" resultType="com.atguigu.mybatis.entity.Employee">
+        select emp_id,emp_name,emp_salary from t_emp
+        where
+        <choose>
+            <when test="empName != null">emp_name=#{empName}</when>
+            <when test="empSalary &lt; 3000">emp_salary &lt; 3000</when>
+            <otherwise>1=1</otherwise>
+        </choose>
+
+        <!--
+         第一种情况：第一个when满足条件 where emp_name=?
+         第二种情况：第二个when满足条件 where emp_salary < 3000
+         第三种情况：两个when都不满足 where 1=1 执行了otherwise
+         -->
+    </select>
+
+
+    <!--
+    collection属性：要遍历的集合
+    item属性：遍历集合的过程中能得到每一个具体对象，在item属性中设置一个名字，将来通过这个名字引用遍历出来的对象
+    separator属性：指定当foreach标签的标签体重复拼接字符串时，各个标签体字符串之间的分隔符
+    open属性：指定整个循环把字符串拼好后，字符串整体的前面要添加的字符串
+    close属性：指定整个循环把字符串拼好后，字符串整体的后面要添加的字符串
+    index属性：这里起一个名字，便于后面引用
+        遍历List集合，这里能够得到List集合的索引值
+        遍历Map集合，这里能够得到Map集合的key
+ -->
+    <select id="queryBacth" resultType="employee">
+        SELECT * FROM t_emp
+                where emp_id in
+            <foreach collection="ids" open="(" separator="," close=")" item="id">
+                #{id}
+            </foreach>
+    </select>
+
+    <select id="deleteBatch" resultType="employee">
+        SELECT * FROM t_emp
+                where id in
+            <foreach collection="ids" open="(" separator="," close=")" item="id">
+                #{id}
+            </foreach>
+    </select>
+
+    <select id="insertBatch" resultType="employee">
+        insert into t_emp (emp_name,emp_salary)
+                values
+                <foreach collection="list" separator="," item="employee">
+                    (#{employee.empName},#{employee.empSalary})
+                </foreach>
+    </select>
+
+    <!--如果一个标签涉及多个语句！需要设置允许指定多语句-->
+    <update id="updateBatch">
+        <foreach collection="">
+            update t_emp set emp_name = #{empName}, emp_salary=#{emp_salary}
+            where emp_id = #{empId}
+        </foreach>
+    </update>
+
+
+
+
+
+
+
+
+
+
+</mapper>

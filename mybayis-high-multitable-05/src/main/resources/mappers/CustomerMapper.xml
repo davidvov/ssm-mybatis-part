@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.atguigu.mapper.CustomerMapper">
+    <!-- 配置resultMap实现从Customer到OrderList的“对多”关联关系
+        默认情况下，resultMap会自动映射单层的result标签
+        嵌套不会自动映射result标签-->
+    <resultMap id="customerMapper" type="com.atguigu.pojo.Customer">
+        <!-- 映射Customer本身的属性 -->
+        <id column="customer_id" property="customerId"/>
+        <result column="customer_name" property="customerName"/>
+        <!-- collection标签：映射“对多”的关联关系 -->
+        <!-- property属性：在Customer类中，关联“多”的一端的属性名 -->
+        <!-- ofType属性：集合属性中元素的类型 -->
+        <collection property="orderList" ofType="com.atguigu.pojo.Order">
+            <id column="order_id" property="orderId"/>
+            <result column="order_name" property="orderName"/>
+        </collection>
+    </resultMap>
+
+    <select id="queryList" resultMap="customerMapper">
+        SELECT * FROM t_order tor JOIN t_customer tur
+        ON tor.customer_id = tur.customer_id
+    </select>
+</mapper>
